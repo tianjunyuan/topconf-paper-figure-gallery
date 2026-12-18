@@ -1,0 +1,110 @@
+name: FigureForge upstream sync
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: figureforge-upstream
+  cancel-in-progress: false
+jobs:
+  mirror:
+    if: github.repository == 'tianjunyuan/topconf-paper-figure-gallery' && github.ref == 'refs/heads/custom-api'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    outputs:
+      tip: ${{ steps.sync.outputs.tip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/qwdwqfwq/topconf-paper-figure-gallery.git refs/heads/main
+          tip=$(git rev-parse FETCH_HEAD)
+          echo "tip=$tip" >> "$GITHUB_OUTPUT"
+          echo "Upstream main $tip / stable $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          git merge-base --is-ancestor origin/upstream-main "$tip" || { echo "::error::Mirror diverged. No overwrite."; exit 1; }
+          if [ "$(git rev-parse origin/upstream-main)" != "$tip" ]; then
+            git push origin "$tip:refs/heads/upstream-main"
+          fi
+  verify:
+    needs: mirror
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tree: ${{ steps.merge.outputs.tree }}
+      changed: ${{ steps.merge.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: merge
+        env:
+          TIP: ${{ needs.mirror.outputs.tip }}
+        run: node custom/sync.mjs test "$GITHUB_SHA" "$TIP"
+      - name: Offline regressions and mock APIs
+        run: |
+          python3 scripts/validate_gallery.py
+          node custom/check.mjs
+      - if: always()
+        run: |
+          echo "Candidate needed: ${{ steps.merge.outputs.changed }}. Checks: ${{ job.status }}. See logs for conflicts or review requirements." >> "$GITHUB_STEP_SUMMARY"
+  publish:
+    needs: [mirror, verify]
+    if: needs.verify.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: prepare
+        env:
+          TIP: ${{ needs.mirror.outputs.tip }}
+          TREE: ${{ needs.verify.outputs.tree }}
+        run: |
+          test "$(git rev-parse origin/custom-api)" = "$GITHUB_SHA"
+          node custom/sync.mjs publish "$GITHUB_SHA" "$TIP" "$TREE"
+      - name: Publish tested tree only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TIP: ${{ needs.mirror.outputs.tip }}
+          TREE: ${{ needs.verify.outputs.tree }}
+          COMMIT: ${{ steps.prepare.outputs.commit }}
+        run: |
+          set -euo pipefail
+          branch="sync/upstream-$TIP"
+          if [ -n "$(gh pr list --repo "$GITHUB_REPOSITORY" --base custom-api --head "$branch" --state all --json number --jq '.[].number')" ]; then
+            echo 'Already proposed. No duplicate.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git rev-parse --verify "origin/$branch" >/dev/null 2>&1; then
+            test "$(git rev-parse "origin/$branch^{tree}")" = "$TREE"
+            COMMIT=$(git rev-parse "origin/$branch")
+          else
+            git push origin "$COMMIT:refs/heads/$branch"
+          fi
+          echo "Candidate $branch, merge via https://github.com/$GITHUB_REPOSITORY/compare/custom-api...$branch" >> "$GITHUB_STEP_SUMMARY"
+          pr=$(gh pr create --repo "$GITHUB_REPOSITORY" --base custom-api --head "$branch" --title "Sync upstream main $TIP" --body "Mock and gallery checks passed for tree $TREE. Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")
+          echo "$pr" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .allow_auto_merge)" = true ] && [ "$(gh api "repos/$GITHUB_REPOSITORY/branches/custom-api" --jq .protected)" = true ] && [ "$(gh pr view "$pr" --json mergeStateStatus --jq .mergeStateStatus)" = BLOCKED ]; then
+            gh pr merge "$pr" --auto --merge --match-head-commit "$COMMIT"
+          else
+            echo 'Manual review required; auto-merge not eligible.' >> "$GITHUB_STEP_SUMMARY"
+          fi
