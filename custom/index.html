@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FigureForge · 本地科研绘图</title><link rel="stylesheet" href="style.css"></head>
+<body><header><nav><b><i>F</i> FigureForge</b><a href="/" target="_blank" rel="noopener" data-en="Offline gallery ↗">离线图库 ↗</a><a href="/forge/" target="_blank" rel="noopener" data-en="Original online workflow ↗">原版在线工作流 ↗</a><button id="lang">EN</button></nav></header>
+<main><div class="intro"><div><small>FIGUREFORGE　 /　 LOCAL</small><h1 data-en="Research figure studio">科研绘图工作台</h1></div><p data-en="Search runs locally. Cloud actions send your inputs to the selected provider and may incur charges. The original workflow uses third-party servers.">检索在本机运行。云端操作会将输入发给所选服务商，可能计费。原版在线工作流使用第三方后端。</p></div>
+<fieldset id="desk"><aside>
+<h2 data-en="API settings">接口配置</h2>
+<label><span data-en="Provider">服务商</span><select id="provider"><option value="openai" data-en="OpenAI official">OpenAI 官方</option><option value="compatible" data-en="Custom OpenAI-compatible">自定义 OpenAI-compatible</option><option value="infistar">Infistar</option><option value="nonelinear">NoneLinear</option></select></label>
+<label>API Base URL<input id="base" autocomplete="off" placeholder="https://…/v1"></label>
+<label>API Key<input id="key" type="password" autocomplete="off" placeholder="••••••••"></label>
+<small data-en="Keys stay in tab memory. Changing the endpoint clears the key.">密钥只留在本页内存，换地址后清空。</small>
+<button class="full" id="models" data-en="Check connection & list models">测试连接并读取模型</button>
+<div id="connection" role="status"></div>
+<label><span data-en="Text protocol">文本协议</span><select id="protocol"><option value="responses">Responses</option><option value="chat">Chat Completions</option></select></label>
+<label><span data-en="Reasoning effort">推理强度</span><select id="effort"><option value="" data-en="Model default">模型默认</option><option>low</option><option>medium</option><option>high</option></select></label>
+<h3 data-en="Models · choose or type ID">模型选择 · 可手填 ID</h3>
+<div id="roles"></div><datalist id="list"></datalist><datalist id="imageList"></datalist>
+</aside>
+<section><article>
+<h2><em>01</em><span data-en="Paper & instructions">论文与绘图要求</span></h2>
+<textarea id="prompt" rows="4" placeholder="描述要画的内容、版式和语言…"></textarea>
+<div class="row"><input id="pdf" type="file" accept="application/pdf"><button id="parse" data-en="Read PDF / text ☁">解析 PDF / 文本 ☁</button></div>
+<textarea id="summary" rows="3" hidden></textarea>
+</article><article>
+<h2><em>02</em><span data-en="References">参考图</span></h2>
+<div class="row"><input id="query" placeholder="CLIP · robot learning"><button id="search" data-en="Local search">本地语义检索</button></div>
+<div class="grid" id="results"></div>
+<div class="row"><input id="files" type="file" multiple accept="image/png,image/jpeg,image/webp"><button id="clear" data-en="Clear references">清空参考图</button></div>
+<div class="grid" id="refs"></div>
+<div class="row"><button id="analyse" data-en="1 · Analyze layout ☁">1 · 分析构图 ☁</button><button id="synth" data-en="2 · Plan figure ☁">2 · 综合设计 ☁</button></div>
+<textarea id="notes" rows="4" hidden></textarea>
+</article><article>
+<h2><em>03</em><span data-en="Generate & revise">生成与修改</span></h2>
+<div class="row"><button class="primary" id="svg" data-en="Generate SVG ☁">生成 SVG ☁</button><button class="primary" id="bitmap" data-en="Generate bitmap ☁">生成位图 ☁</button></div>
+<p data-en="Bitmap generation uses selected references as image inputs. Edit and reconstruct use the latest bitmap or first reference.">有参考图时位图生成使用图像编辑接口。修改与重建优先使用最新位图，其次使用首张参考图。</p>
+<div class="row"><input id="revision" placeholder="修改要求…"><button id="edit" data-en="Edit image ☁">修改图片 ☁</button><button id="rebuild" data-en="Reconstruct ☁">可编辑重建 ☁</button></div>
+<div id="preview" hidden><img id="render" alt="Figure"><div class="row" id="downloads"></div></div>
+</article></section></fieldset>
+<output id="status" role="status"></output>
+<footer>FigureForge · Top-Conf Figure Gallery contributors　/　MIT　·　<a href="https://github.com/qwdwqfwq/topconf-paper-figure-gallery" rel="noreferrer">GitHub ↗</a></footer>
+</main><script type="module" src="ui.mjs"></script></body></html>
