@@ -1,4 +1,6 @@
 import http from 'node:http'
+import {localForge} from './forge.mjs'
+import {createHash} from 'node:crypto'
 import {readFileSync,realpathSync,createReadStream,statSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import {resolve,extname} from 'node:path'
@@ -28,6 +30,9 @@ export function exporters(){
 const paths=new Map([['models','GET'],['images/generations','POST'],['images/edits','POST'],['responses','POST'],['chat/completions','POST']])
 export function app({secret,transport=fetch,timeout=300000}={}){
   const source=exporters()
+  const forge=localForge(root)
+  const hashes=[...forge.get('forge/index.html').matchAll(/<script(?: type="module")?>([\s\S]*?)<\/script>/g)]
+    .map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ')
   const server=http.createServer(async(req,res)=>{
     const host='127.0.0.1:'+req.socket.localPort
     const h=req.headers
@@ -77,16 +82,8 @@ export function app({secret,transport=fetch,timeout=300000}={}){
       const path=resolve(root,file)
       if(realpathSync.native(path).toLowerCase()!==path.toLowerCase())return reply(403)
       if(file==='custom/index.html')res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:")
-      if(file==='index.html'||file==='forge/index.html'){
-        const nav='<a href="/custom/" style="position:fixed;bottom:14px;left:14px;background:#173d41;color:white;border-radius:24px;padding:10px 17px;font:600 14px system-ui;z-index:999;text-decoration:none">↗ OpenAI · 本地绘图</a>'
-        const html=readFileSync(path,'utf8')
-        const end=html.lastIndexOf('</body>')
-        if(end<0)throw Error('Missing body')
-        const select='<select id="provider"></select>'
-        const note='<p style="margin:6px 0;font-size:13px"><a href="/custom/" target="_blank" rel="noopener">OpenAI 官方 ↗</a> · <a href="/custom/?provider=compatible" target="_blank" rel="noopener">OpenAI-compatible ↗</a><br>原版使用第三方服务，请勿在此输入官方密钥。<br>Use the links above for personal API keys.</p>'
-        const page=html.slice(0,end)+nav+html.slice(end)
-        return reply(200,file==='forge/index.html'?page.replace(select,select+note):page,'text/html')
-      }
+      if(file==='forge/index.html')res.setHeader('Content-Security-Policy',"script-src 'self' "+hashes+"; script-src-attr 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:")
+      if(forge.has(file))return reply(200,forge.get(file),type)
       res.writeHead(200,{'Content-Type':type,'Content-Length':statSync(path).size})
       await pipeline(createReadStream(path),res)
     }catch(err){

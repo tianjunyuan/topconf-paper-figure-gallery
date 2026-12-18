@@ -10,8 +10,11 @@ async function load(){
   if(ie.length!==512*ids.length||te.length!==ie.length)throw Error('CLIP catalog mismatch')
   return {worker,figs,ie,te,index:buildIndex({figs,ids,bm})}
 }
+export function resources(){
+  return loaded??=load().catch(e=>{loaded=null;throw e})
+}
 export async function find(text){
-  const {worker,figs,ie,te,index}=await (loaded??=load())
+  const {worker,figs,ie,te,index}=await resources()
   const q=prepareQuery(text,index.idf),v=await worker.embed(q.clipText)
   const candidates=figs.map((_,i)=>i)
   const scores=matrix=>candidates.map(i=>{

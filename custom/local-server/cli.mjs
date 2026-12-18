@@ -51,7 +51,7 @@ if(action==='serve'){
       for(let i=0;i<50&&!url;i++){await delay(150);url=await control('status')}
     }
     if(!url)throw Error('Failed to start. Check ports 8000-8099.')
-    console.log('FigureForge '+url+'/custom/')
-    if(!process.env.FIGUREFORGE_NO_OPEN)spawn('rundll32.exe',['url.dll,FileProtocolHandler',url+'/custom/'],{windowsHide:true,detached:true,stdio:'ignore'}).unref()
+    console.log('FigureForge '+url+'/forge/')
+    if(!process.env.FIGUREFORGE_NO_OPEN)spawn('rundll32.exe',['url.dll,FileProtocolHandler',url+'/forge/'],{windowsHide:true,detached:true,stdio:'ignore'}).unref()
   }
 }
