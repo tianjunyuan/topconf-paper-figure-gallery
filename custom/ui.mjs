@@ -164,7 +164,10 @@ function link(blob,ext){
 async function show(){
   urls.forEach(x=>URL.revokeObjectURL(x));urls=[]
   $('downloads').replaceChildren();$('preview').hidden=false
-  if(bitmap){$('render').src=bitmap;link(await (await fetch(bitmap)).blob(),'png')}
+  if(bitmap){
+    $('render').src=bitmap
+    link(new Blob([Uint8Array.from(atob(bitmap.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'}),'png')
+  }
   if(vector){
     $('render').src=link(new Blob([vector],{type:'image/svg+xml'}),'svg')
     const scene=parseSvgScene(vector)
