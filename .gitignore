@@ -76,3 +76,12 @@ data/matched.json
 scripts/gh_push.py
 scripts/gh_runs.py
 scripts/verify_tree.py
+
+# FigureForge local runtime and personal data
+/.local/
+.env*
+!.env.example
+*.local.json
+/custom/private/
+/custom/outputs/
+*.log
