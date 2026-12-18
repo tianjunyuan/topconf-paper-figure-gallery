@@ -1,6 +1,21 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {app,exporters} from '../local-server/server.mjs'
+import {app,exporters,root} from '../local-server/server.mjs'
+import {localForge} from '../local-server/forge.mjs'
+import {execFileSync} from 'node:child_process'
+test('Native UI hooks retain original steps, no private credential read by upstream requests',()=>{
+  for(const [name,source] of localForge(root)){
+    const html=name.endsWith('.html')
+    if(html){
+      for(const id of ['provider','personalBase','genBtn','refsUpload','exportConfirm','reconBtn'])assert(source.includes('id="'+id+'"'))
+      assert(!source.includes("$('#key').value"))
+      assert(source.includes('direct-whole-image-v1'))
+      assert(!source.includes('href="/custom/"'))
+    }
+    const input=html?source.split('<script type="module">')[1].split('</script>')[0]:source
+    execFileSync(process.execPath,['--check','--input-type=module'],{input})
+  }
+})
 import {config,endpoint,official,call,plan} from '../providers/api.mjs'
 import {once} from 'node:events'
 import {randomUUID} from 'node:crypto'

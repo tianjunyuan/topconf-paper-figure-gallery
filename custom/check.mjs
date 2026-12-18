@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const data=JSON.parse(readFileSync('forge/data/figures.json'))
 assert(data.length>0&&data.every(x=>x.title&&x.image))
 console.log('Catalog:',data.length)
-for(const path of ['custom/ui.mjs','custom/update.mjs','custom/local-server/cli.mjs']){
+for(const path of ['custom/ui.mjs','custom/update.mjs','custom/local-server/cli.mjs','custom/providers/transport.mjs','custom/providers/local-search.mjs','custom/providers/personal.mjs']){
   execFileSync(process.execPath,['--check',path],{stdio:'inherit'})
 }
 execFileSync(process.execPath,['--test','forge/test-chat-api.mjs','forge/test-image-api.mjs',
