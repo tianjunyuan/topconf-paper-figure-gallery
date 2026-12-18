@@ -2,6 +2,7 @@
 // replacement has to match exactly once, including during update checks.
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
+import {precisionHooks,evidenceHooks} from './precision-hooks.mjs'
 function adapt(source,changes){
   for(const [needle,next] of changes){
     if(source.split(needle).length!==2)throw Error('Review Forge hook: '+needle.slice(0,72))
@@ -18,6 +19,7 @@ const controls=[
 ].join('\n')
 function page(html){
   const out=adapt(html,[
+    ...precisionHooks,
     ['<script type="module">',"<script type=\"module\">\nimport {personalAPI as personal} from '/custom/providers/personal.mjs';\nimport {LocalSearch} from '/custom/providers/local-search.mjs';"],
     ['<p class="bnote infistar-signup" id="infistarSignup">',controls+'<p class="bnote infistar-signup" id="infistarSignup">'],
     ["const retrievalClient=new RetrievalClient({base:'https://topconf-paper-figure-gallery.cn/api/retrieval/v1'});","const retrievalClient=new LocalSearch();"],
@@ -45,6 +47,7 @@ function page(html){
   return out.replaceAll("$('#key').value","personal.key()")
 }
 const modules={
+  'forge/bitmap-evidence.mjs':evidenceHooks,
   'forge/aspect-ratio.mjs':[
     ["if(nativeGemini) return {field:'gemini',aspectRatio:ratio,imageSize:resolution};",
      "if(['openai','compatible'].includes(provider))return imageRequestDimensions('oai','gpt-image-2',ratio,resolution,false);\n  if(nativeGemini) return {field:'gemini',aspectRatio:ratio,imageSize:resolution};"]
