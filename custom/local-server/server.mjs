@@ -79,7 +79,13 @@ export function app({secret,transport=fetch,timeout=300000}={}){
       if(file==='custom/index.html')res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:")
       if(file==='index.html'||file==='forge/index.html'){
         const nav='<a href="/custom/" style="position:fixed;bottom:14px;left:14px;background:#173d41;color:white;border-radius:24px;padding:10px 17px;font:600 14px system-ui;z-index:999;text-decoration:none">↗ OpenAI · 本地绘图</a>'
-        return reply(200,readFileSync(path,'utf8').replace('</body>',nav+'</body>'),'text/html')
+        const html=readFileSync(path,'utf8')
+        const end=html.lastIndexOf('</body>')
+        if(end<0)throw Error('Missing body')
+        const select='<select id="provider"></select>'
+        const note='<p style="margin:6px 0;font-size:13px"><a href="/custom/" target="_blank" rel="noopener">OpenAI 官方 ↗</a> · <a href="/custom/?provider=compatible" target="_blank" rel="noopener">OpenAI-compatible ↗</a><br>原版使用第三方服务，请勿在此输入官方密钥。<br>Use the links above for personal API keys.</p>'
+        const page=html.slice(0,end)+nav+html.slice(end)
+        return reply(200,file==='forge/index.html'?page.replace(select,select+note):page,'text/html')
       }
       res.writeHead(200,{'Content-Type':type,'Content-Length':statSync(path).size})
       await pipeline(createReadStream(path),res)

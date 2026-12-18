@@ -30,7 +30,7 @@ test('PDF, multi-reference vision, SVG and editable vector requests',async()=>{
   assert.equal(p.messages[0].content[1].image_url.url,ref)
   for(const role of ['svg','rebuild']){
     assert.equal(await call(c,role,'s',[ref],'',async url=>{
-      assert.equal(url,'/official/responses')
+      assert.equal(url,official+'/responses')
       return Response.json({output:[{content:[{text:'<svg/>'}]}]})
     }),'<svg/>')
   }
@@ -54,6 +54,11 @@ test('account list and failed requests never probe or resubmit',async()=>{
   assert.deepEqual(await call(profile(),'models',null,[],null,send),['a'])
   await assert.rejects(call(profile(),'bitmap','test',[],null,send),/429/)
   assert.equal(n,2)
+  await call({...profile(),relay:true},'models',null,[],null,async (url,opts)=>{
+    assert.equal(url,'/official/models')
+    assert.equal(opts.headers['X-FigureForge'],'1')
+    return Response.json({data:[{id:'a'}]})
+  })
 })
 test('loopback: static allowlist, origin, redirects, SSE, upload, timeout',async t=>{
   const headers={'X-FigureForge':'1',Authorization:'Bearer '+randomUUID()}

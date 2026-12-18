@@ -48,6 +48,8 @@ function restore(){
     if(!profiles.has(id))profiles.set(id,config(provider,base))
     current=profiles.get(id)
   }catch{}
+  $('transport').hidden=provider!=='openai'
+  $('relay').value=current?.relay?'local':'direct'
   $('key').value=current?.key||''
   $('key').disabled=!current
   for(const k of roles)$(k+'Model').value=current?.[k]||''
@@ -55,6 +57,7 @@ function restore(){
   $('effort').value=current?.effort||''
   catalog()
 }
+$('relay').onchange=()=>{if(current)current.relay=val('relay')==='local'}
 let compatible=''
 $('provider').onchange=()=>{if(val('provider')==='compatible')$('base').value=compatible;restore();say('')}
 $('base').oninput=()=>{if(current)current.key='';compatible=val('base');restore();say('')}
@@ -62,6 +65,7 @@ $('key').oninput=()=>{if(current){current.key=val('key');current.models=[];catal
 for(const k of [...roles,'effort','protocol']){
   $(roles.includes(k)?k+'Model':k).oninput=e=>{if(current)current[k]=e.target.value.trim()}
 }
+if(new URLSearchParams(location.search).get('provider')==='compatible')$('provider').value='compatible'
 restore()
 function run(id,fn){
   $(id).onclick=async()=>{
@@ -178,6 +182,11 @@ async function show(){
     link(await buildNativePptx(scene,zipStore),'pptx')
   }
   $('preview').scrollIntoView({block:'nearest'})
+}
+$('discard').onclick=()=>{
+  bitmap='';vector=''
+  urls.forEach(x=>URL.revokeObjectURL(x));urls=[]
+  $('preview').hidden=true;$('render').removeAttribute('src');$('downloads').replaceChildren();say('')
 }
 run('svg',async()=>{
   vector=clean(await invoke('svg','Create a scientific diagram. '+brief()+vectorSpec,refs))

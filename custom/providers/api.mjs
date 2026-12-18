@@ -52,7 +52,7 @@ export function plan(c,role,prompt='',images=[],pdf=''){
 export async function call(c,role,prompt,images,pdf,send=fetch){
   const base=endpoint(c.provider,c.base)
   const [path,payload]=plan(c,role,prompt,images,pdf)
-  const local=c.provider==='openai'
+  const local=c.provider==='openai'&&c.relay===true
   if(!c.key&&c.provider!=='compatible')throw Error('API Key required')
   const headers={}
   if(c.key)headers.Authorization='Bearer '+c.key
